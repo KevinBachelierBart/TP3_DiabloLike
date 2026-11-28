@@ -3,7 +3,6 @@ using UnityEngine.Events;
 
 public class Interactable_Logic : MonoBehaviour
 {
-    public bool m_isInteractable;
     [HideInInspector] public Vector3 m_interactablePoint;
     [SerializeField] private float m_distancePoint = 0.6f;
     public UnityEvent m_InteractableEvent;

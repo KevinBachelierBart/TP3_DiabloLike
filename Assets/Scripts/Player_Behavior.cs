@@ -33,6 +33,10 @@ public class Player_Behavior : MonoBehaviour
     [Header("DESIGN")]
     [SerializeField] private bool m_canMove = true;
     private bool m_isMoving = false;
+    private float m_DistanceMaxShoot = 5f;
+
+
+
     private Interactable_Logic m_interactableScript;
     [Space(10)]
     [Header("ANIMATION & VISUAL")]
@@ -107,26 +111,56 @@ public class Player_Behavior : MonoBehaviour
         #region LeftClick
         if (m_leftClick.WasPressedThisFrame())
         {
-            if (m_canMove)
+            Ray rayFromCamera = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+            RaycastHit hit;
+
+            int mouseRaycastMask = ~LayerMask.GetMask("IgnoreMouseRaycast");//Exclu ce layer lors du raycasting
+                                                                            //1h à chercher cette logique pour qu'un LLM me la donne en 1min...
+            if (Physics.Raycast(rayFromCamera, out hit, 100f, mouseRaycastMask))
             {
-                if (m_stateMachine == m_enumStateMachine.Idle || m_stateMachine == m_enumStateMachine.Walking)
-                {
-                    ClickToMove();
-
-                }
-                else if (m_stateMachine == m_enumStateMachine.Aiming || m_stateMachine == m_enumStateMachine.Shooting)
-                {
-                    SwitchEnumTo(m_enumStateMachine.Shooting);
-                    m_sound1911.Play();
-
-                    m_animator.SetBool("isShooting", true);
-                    m_animator.Play("CharacterArmature_Idle_Gun_Shoot");
-                }
+                Debug.Log("Bsoir");
+                CheckClick(hit);
             }
+
+
+            //    if (m_canMove)
+            //{
+            //    //What did you touch ? 
+
+            //    if (m_stateMachine == m_enumStateMachine.Idle || m_stateMachine == m_enumStateMachine.Walking)
+            //    {
+            //        ClickToMove();
+
+            //    }
+            //    else if (m_stateMachine == m_enumStateMachine.Aiming || m_stateMachine == m_enumStateMachine.Shooting)
+            //    {
+            //        SwitchEnumTo(m_enumStateMachine.Shooting);
+            //        m_sound1911.Play();
+
+            //        m_animator.SetBool("isShooting", true);
+            //        m_animator.Play("CharacterArmature_Idle_Gun_Shoot");
+            //    }
+            //}
         }
         #endregion
     }
 
+    void CheckClick(RaycastHit hit)
+    {
+        if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
+        {
+            //Particle effect
+            m_clickEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            m_clickEffect.transform.position = hit.point;
+            m_clickEffect.Play();
+
+            //Agent moving
+            m_agent.destination = hit.point;
+            m_agent.transform.LookAt(hit.point);
+
+            m_isMoving = true;
+        }
+    }
     void ClickToMove()
     {
         Ray rayFromCamera = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
@@ -166,6 +200,28 @@ public class Player_Behavior : MonoBehaviour
                 }
             }
 
+            if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Destructible"))
+            {
+
+                Crate_Behavior DestructibleScript = hit.collider.GetComponent<Crate_Behavior>();
+                if (DestructibleScript != null)
+                {
+                    float DistancePlayerDestructible = Vector3.Distance(transform.position, DestructibleScript.transform.position);
+                    if(DistancePlayerDestructible <= m_DistanceMaxShoot)
+                    {
+                        Debug.Log("tu peux tirer car tu es a " + DistancePlayerDestructible + "m de la cible");
+                        m_stateMachine = m_enumStateMachine.Shooting;
+
+                    }
+                    else
+                    {
+                        Debug.Log("Tu ne peux pas tirer car tu es plus loin que " + m_DistanceMaxShoot + "m");
+                    //Si distance trop grande Avancer
+                    }
+
+                }
+            }
+
 
         }
     }
@@ -197,6 +253,7 @@ public class Player_Behavior : MonoBehaviour
         return transform.position;
         //LLM CI DESSUS
     }
+
 
     public void EndAnimationShooting()
     {
