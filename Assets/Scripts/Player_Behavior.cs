@@ -6,6 +6,7 @@ using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.HID;
 using static UnityEngine.GraphicsBuffer;
 
 public class Player_Behavior : MonoBehaviour
@@ -15,7 +16,7 @@ public class Player_Behavior : MonoBehaviour
     private InputAction m_aim;
     private InputAction m_leftClick;
 
-    [Header("STATEMACHINE")]
+    [Header("STATEMACHINE")]//For Animation mainly
     [SerializeField] private m_enumStateMachine m_stateMachine;
     public enum m_enumStateMachine 
     
@@ -23,8 +24,11 @@ public class Player_Behavior : MonoBehaviour
         Idle,
         Walking,
         Aiming,
-        Shooting
+        Shooting,
+        Interacting
     };
+
+    [SerializeField] private string m_actionToDo = "N/A";//Permet la gestion des postActions
 
     [Header("NAVMESH")]
     private NavMeshAgent m_agent;
@@ -32,6 +36,7 @@ public class Player_Behavior : MonoBehaviour
 
     [Header("DESIGN")]
     [SerializeField] private bool m_canMove = true;
+    private bool m_canClick = true;
     private bool m_isMoving = false;
     private float m_DistanceMaxShoot = 5f;
 
@@ -42,6 +47,7 @@ public class Player_Behavior : MonoBehaviour
     [Header("ANIMATION & VISUAL")]
     private Animator m_animator;
     [SerializeField] private ParticleSystem m_clickEffect;
+    [SerializeField] private MouseAndCursor_Manager m_mouseAndCursorManager;
 
     [Header("SOUNDS")]
     [SerializeField] private AudioSource m_sound1911;
@@ -57,6 +63,8 @@ public class Player_Behavior : MonoBehaviour
         SwitchEnumTo(m_enumStateMachine.Idle);
 
         m_isMoving = false;
+
+        m_actionToDo = "N/A";
     }
 
     void Update()
@@ -96,14 +104,7 @@ public class Player_Behavior : MonoBehaviour
                 m_stateMachine = m_enumStateMachine.Idle;
                 m_animator.SetBool("isWalking", false);
 
-                if(m_interactableScript != null)
-                {
-                    m_interactableScript.m_InteractableEvent.Invoke();
-                    m_interactableScript.gameObject.layer = LayerMask.NameToLayer("Default");
-                    
-    
-                    m_interactableScript = null;
-                }
+                CheckActionToDo(m_actionToDo);
             }
         }
         #endregion
@@ -111,121 +112,152 @@ public class Player_Behavior : MonoBehaviour
         #region LeftClick
         if (m_leftClick.WasPressedThisFrame())
         {
-            Ray rayFromCamera = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
-            RaycastHit hit;
-
-            int mouseRaycastMask = ~LayerMask.GetMask("IgnoreMouseRaycast");//Exclu ce layer lors du raycasting
-                                                                            //1h à chercher cette logique pour qu'un LLM me la donne en 1min...
-            if (Physics.Raycast(rayFromCamera, out hit, 100f, mouseRaycastMask))
+            if (m_canClick)
             {
-                Debug.Log("Bsoir");
-                CheckClick(hit);
+                Ray rayFromCamera = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+                RaycastHit hit;
+
+                int mouseRaycastMask = ~LayerMask.GetMask("IgnoreMouseRaycast");//Exclu ce layer lors du raycasting
+                                                                                //1h à chercher cette logique pour qu'un LLM me la donne en 1min...
+                if (Physics.Raycast(rayFromCamera, out hit, 100f, mouseRaycastMask))
+                {
+                    CheckClick(hit);
+                }
             }
-
-
-            //    if (m_canMove)
-            //{
-            //    //What did you touch ? 
-
-            //    if (m_stateMachine == m_enumStateMachine.Idle || m_stateMachine == m_enumStateMachine.Walking)
-            //    {
-            //        ClickToMove();
-
-            //    }
-            //    else if (m_stateMachine == m_enumStateMachine.Aiming || m_stateMachine == m_enumStateMachine.Shooting)
-            //    {
-            //        SwitchEnumTo(m_enumStateMachine.Shooting);
-            //        m_sound1911.Play();
-
-            //        m_animator.SetBool("isShooting", true);
-            //        m_animator.Play("CharacterArmature_Idle_Gun_Shoot");
-            //    }
-            //}
+            else
+            {
+                Debug.Log("Tu ne peux pas cliquer");
+            }
+            
         }
         #endregion
     }
 
+    //----------------ACTION ON CLICK------------------
+    #region ACTION ON CLICK
     void CheckClick(RaycastHit hit)
     {
+        //Ground
         if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
         {
+            MoveOnGround(hit);
+            
             //Particle effect
             m_clickEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_clickEffect.transform.position = hit.point;
             m_clickEffect.Play();
+        }
 
-            //Agent moving
-            m_agent.destination = hit.point;
-            m_agent.transform.LookAt(hit.point);
+        //Interactable
+        if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Interactable"))
+        {
+            ClickInteractable(hit);
+        }
+
+        //Destructible
+        if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Destructible"))
+        {
+            MoveAndShoot(hit);
+        }
+    }
+
+    void MoveOnGround(RaycastHit hit)
+    {
+        //Agent moving
+        m_agent.destination = hit.point;
+        m_agent.transform.LookAt(hit.point);
+
+        m_isMoving = true;
+    }
+
+    void ClickInteractable(RaycastHit hit)
+    {
+        m_actionToDo = "Interactable";
+        m_stateMachine = m_enumStateMachine.Interacting;
+
+        m_interactableScript = hit.collider.GetComponent<Interactable_Logic>();
+        if (m_interactableScript != null)
+        {
+            m_agent.destination = m_interactableScript.m_interactablePoint;
+            m_agent.transform.LookAt(m_interactableScript.m_interactablePoint);
 
             m_isMoving = true;
         }
+
     }
-    void ClickToMove()
+
+    void MoveAndShoot(RaycastHit hit)
     {
-        Ray rayFromCamera = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
-        RaycastHit hit;
+        GameObject ObjectHit = hit.collider.gameObject;
 
-        int mouseRaycastMask = ~LayerMask.GetMask("IgnoreMouseRaycast");//Exclu ce layer lors du raycasting
-        //1h à chercher cette logique pour qu'un LLM me la donne en 1min...
-
-        if (Physics.Raycast(rayFromCamera, out hit, 100f, mouseRaycastMask))
+        float DistancePlayerObjectHit = Vector3.Distance(transform.position, ObjectHit.transform.position);
+        if (DistancePlayerObjectHit <= m_DistanceMaxShoot)
         {
-            if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
+            Debug.Log("tu peux tirer car tu es a " + DistancePlayerObjectHit + "m de la cible");
+            //m_stateMachine = m_enumStateMachine.Shooting;
+
+        }
+        else
+        {
+            Debug.Log("Tu ne peux pas tirer car tu es plus loin que " + m_DistanceMaxShoot + "m");
+            //Si distance trop grande Avancer
+        }
+
+
+
+        Crate_Behavior DestructibleScript = hit.collider.GetComponent<Crate_Behavior>();
+        if (DestructibleScript != null)
+        {
+            float DistancePlayerDestructible = Vector3.Distance(transform.position, DestructibleScript.transform.position);
+            if (DistancePlayerDestructible <= m_DistanceMaxShoot)
             {
-                //Particle effect
-                m_clickEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                m_clickEffect.transform.position = hit.point;
-                m_clickEffect.Play();
+                Debug.Log("tu peux tirer car tu es a " + DistancePlayerDestructible + "m de la cible");
+                m_stateMachine = m_enumStateMachine.Shooting;
 
-                //Agent moving
-                m_agent.destination = hit.point;
-                m_agent.transform.LookAt(hit.point);
-
-                m_isMoving = true;
             }
-
-            if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Interactable"))
+            else
             {
-                
-                m_interactableScript = hit.collider.GetComponent<Interactable_Logic>();
-                if (m_interactableScript != null)
-                {
-                    Debug.Log("Tu as clicke sur un interactable Object");
-                    
-                    m_agent.destination = m_interactableScript.m_interactablePoint;
-                    m_agent.transform.LookAt(m_interactableScript.m_interactablePoint);
-
-                    m_isMoving = true;
-                }
+                Debug.Log("Tu ne peux pas tirer car tu es plus loin que " + m_DistanceMaxShoot + "m");
+                //Si distance trop grande Avancer
             }
-
-            if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Destructible"))
-            {
-
-                Crate_Behavior DestructibleScript = hit.collider.GetComponent<Crate_Behavior>();
-                if (DestructibleScript != null)
-                {
-                    float DistancePlayerDestructible = Vector3.Distance(transform.position, DestructibleScript.transform.position);
-                    if(DistancePlayerDestructible <= m_DistanceMaxShoot)
-                    {
-                        Debug.Log("tu peux tirer car tu es a " + DistancePlayerDestructible + "m de la cible");
-                        m_stateMachine = m_enumStateMachine.Shooting;
-
-                    }
-                    else
-                    {
-                        Debug.Log("Tu ne peux pas tirer car tu es plus loin que " + m_DistanceMaxShoot + "m");
-                    //Si distance trop grande Avancer
-                    }
-
-                }
-            }
-
 
         }
     }
-    
+    #endregion
+    //-------------------------------------------------
+
+    void CheckActionToDo(string ActionToDo)//Will play when arrived at destination
+    {
+        if (ActionToDo == "N/A")
+        {
+            Debug.LogWarning("Tu n'as assigne aucune action");
+        }
+        if (ActionToDo == "Interactable")
+        {
+            //Debug.LogWarning("ActionToDo = Interactable");
+            
+            if (m_interactableScript != null)
+            {
+                m_interactableScript.m_InteractableEvent.Invoke();//All interactable things to do will be here
+                
+                if (m_interactableScript.m_isInteractableOnce)
+                {
+                    m_interactableScript.gameObject.layer = LayerMask.NameToLayer("Default");
+                }
+
+                //Cursor
+                m_mouseAndCursorManager.DisableCursor();
+                m_canClick = false;
+
+                m_interactableScript = null;
+            }
+        }
+    }
+
+    public void PostActionInteracting()
+    {
+        
+    }
     void LookAtCursor()//Pour le aiming - PETE
     {
         Vector3 target = GetWorldMousePosition();
@@ -263,6 +295,11 @@ public class Player_Behavior : MonoBehaviour
        
     }
 
+    public void EndAnimationInteracting()
+    {
+        m_mouseAndCursorManager.EnableCursor();
+        m_canClick = true;
+    }
     public void SwitchEnumTo(m_enumStateMachine newState)
     {
         m_stateMachine = newState;

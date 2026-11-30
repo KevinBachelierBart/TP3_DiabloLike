@@ -13,8 +13,7 @@ public class Crate_Behavior : MonoBehaviour//LLM POUR LA PARTIE RIGIDBODY!!!!!!!
     [SerializeField] private GameObject m_crateExplosion;
     
     [Header("Explosion Settings")]
-    [SerializeField]
-    private bool m_exploseAtStart = false;
+    //[SerializeField] private bool m_exploseAtStart = false;
     [SerializeField] private float m_explosionForce = 5f;
     [SerializeField] private float m_explosionRadius = 5f;
     [SerializeField] private float m_upwardsModifier = 0f;
