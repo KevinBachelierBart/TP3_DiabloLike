@@ -37,6 +37,7 @@ public class Player_Behavior : MonoBehaviour
     [SerializeField] private bool m_canMove = true;
     private bool m_canClick = true;
     [SerializeField] private bool m_isMoving = false;
+    [SerializeField] private int m_DamageShoot = 1;
     private float m_DistanceMaxShoot = 5f;
 
 
@@ -72,7 +73,7 @@ public class Player_Behavior : MonoBehaviour
     void Update()
     {
         #region Aiming (HOLD)
-        if (m_aim.IsPressed())
+        /*if (m_aim.IsPressed())
         {
             if(m_stateMachine == m_enumStateMachine.Idle)
             {
@@ -85,7 +86,7 @@ public class Player_Behavior : MonoBehaviour
             {
                 Debug.LogWarning("Can't aim while doing something else than Idle");
             }
-        }
+        }*/
         
         #endregion
 
@@ -156,6 +157,12 @@ public class Player_Behavior : MonoBehaviour
         {
             MoveAndShoot(hit);
         }
+
+        if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Enemy"))
+        {
+            //MoveAndShoot(hit);
+            Debug.Log("EnemyTouched");
+        }
     }
 
     void MoveOnGround(RaycastHit hit)
@@ -189,55 +196,27 @@ public class Player_Behavior : MonoBehaviour
         Vector3 ObjectHitPos = m_currentDestructibleObjectHit.transform.position;
 
         float DistancePlayerObject = Vector3.Distance(transform.position, ObjectHitPos);
-        
-        
-        
+
+
+        m_actionToDo = "Destructible";
         if (DistancePlayerObject <= m_DistanceMaxShoot)
         {
-            Debug.Log("tu peux tirer car tu es a " + DistancePlayerObject + "m de la cible");
-            //m_stateMachine = m_enumStateMachine.Shooting;
+            Shoot(m_currentDestructibleObjectHit.transform);
+            m_actionToDo = "N/A";
 
         }
         else
         {
-            Debug.Log("Tu avances vers la crate");
-            //Si distance trop grande Avancer
-
             Vector3 direction = (transform.position - ObjectHitPos).normalized;
             Vector3 destination = ObjectHitPos + direction * (m_DistanceMaxShoot-0.0001f);
             hit.point = destination;
 
-            m_actionToDo = "Destructible";
             MoveOnGround(hit);
-
-            //Des choses a faire ici mais apres le deplacement
-        }
-
-
-
-        Crate_Behavior DestructibleScript = hit.collider.GetComponent<Crate_Behavior>();
-        if (DestructibleScript != null)
-        {
-            float DistancePlayerDestructible = Vector3.Distance(transform.position, DestructibleScript.transform.position);
-            if (DistancePlayerDestructible <= m_DistanceMaxShoot)
-            {
-                Debug.Log("tu peux tirer car tu es a " + DistancePlayerDestructible + "m de la cible");
-                m_stateMachine = m_enumStateMachine.Shooting;
-
-            }
-            else
-            {
-                Debug.Log("Tu ne peux pas tirer car tu es plus loin que " + m_DistanceMaxShoot + "m");
-                //Si distance trop grande Avancer
-            }
-
         }
     }
 
     void Shoot(Transform TargetPosition)//Va devoir devenir une coroutine
     {
-        //SwitchEnumTo(m_enumStateMachine.Aiming);
-
         transform.LookAt(TargetPosition);
         m_animator.SetBool("isAiming", true);
 
@@ -255,7 +234,6 @@ public class Player_Behavior : MonoBehaviour
         }
         if (ActionToDo == "Interactable")
         {
-            //Debug.LogWarning("ActionToDo = Interactable");
             
             if (m_interactableScript != null)
             {
@@ -272,11 +250,14 @@ public class Player_Behavior : MonoBehaviour
 
                 m_interactableScript = null;
             }
+
+            m_actionToDo = "N/A";
         }
 
         if (ActionToDo == "Destructible")
         {
             Shoot(m_currentDestructibleObjectHit.transform);
+            m_actionToDo = "N/A";
         }
     }
 
@@ -284,8 +265,6 @@ public class Player_Behavior : MonoBehaviour
     {
         
     }
-
-
 
     void LookAtCursor()//Pour le aiming - PETE
     {
@@ -315,7 +294,15 @@ public class Player_Behavior : MonoBehaviour
         //LLM CI DESSUS
     }
 
+    #region ANIMATIONS
+    public void TriggerActionShoot()
+    {
+        //Tu as tire sur quoi ? 
+        m_sound1911.Play();
 
+        Crate_Behavior CrateBehavior = m_currentDestructibleObjectHit.GetComponent<Crate_Behavior>();
+        CrateBehavior.DamageCrate(m_DamageShoot);
+    }
     public void EndAnimationShooting()
     {
         SwitchEnumTo(m_enumStateMachine.Aiming);
@@ -324,7 +311,8 @@ public class Player_Behavior : MonoBehaviour
 
     public void EndAnimationAiming()
     {
-            //m_animator.SetBool("isAiming", false);
+         m_animator.SetBool("isAiming", false);
+        SwitchEnumTo(m_enumStateMachine.Idle);
         //A VOIR SI UTILE
     }
 
@@ -333,8 +321,8 @@ public class Player_Behavior : MonoBehaviour
         m_mouseAndCursorManager.EnableCursor();
         m_canClick = true;
     }
-    
-    
+    #endregion
+
     //Util
     public void SwitchEnumTo(m_enumStateMachine newState)
     {

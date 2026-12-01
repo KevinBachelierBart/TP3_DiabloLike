@@ -53,6 +53,11 @@ public class MouseAndCursor_Manager : MonoBehaviour
 
                 }
 
+                if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Enemy"))
+                {
+                    Cursor.SetCursor(m_attackCursor, m_attackCursorPos, CursorMode.Auto);
+                }
+
                 if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Default"))
                 {
                     Cursor.SetCursor(m_idleCursor, m_idleCursorPos, CursorMode.Auto);
