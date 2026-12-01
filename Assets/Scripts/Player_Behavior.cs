@@ -1,13 +1,9 @@
-using System.Collections;
 using Unity.AI.Navigation;
-using Unity.VisualScripting;
-using Unity.VisualScripting.Antlr3.Runtime;
-using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.HID;
 using static UnityEngine.GraphicsBuffer;
+
 
 public class Player_Behavior : MonoBehaviour
 {
@@ -15,6 +11,9 @@ public class Player_Behavior : MonoBehaviour
     [SerializeField] private InputActionAsset m_inputAction;
     private InputAction m_aim;
     private InputAction m_leftClick;
+
+    [Header("REFS")]
+    private GameObject m_currentDestructibleObjectHit;
 
     [Header("STATEMACHINE")]//For Animation mainly
     [SerializeField] private m_enumStateMachine m_stateMachine;
@@ -37,7 +36,7 @@ public class Player_Behavior : MonoBehaviour
     [Header("DESIGN")]
     [SerializeField] private bool m_canMove = true;
     private bool m_canClick = true;
-    private bool m_isMoving = false;
+    [SerializeField] private bool m_isMoving = false;
     private float m_DistanceMaxShoot = 5f;
 
 
@@ -51,6 +50,9 @@ public class Player_Behavior : MonoBehaviour
 
     [Header("SOUNDS")]
     [SerializeField] private AudioSource m_sound1911;
+
+    //[Header("----------------------DEBUG-------------------------------")]
+    //public GameObject m_gameObject;
     void Start()
     {
         m_aim = m_inputAction.FindAction("Aim");
@@ -84,12 +86,7 @@ public class Player_Behavior : MonoBehaviour
                 Debug.LogWarning("Can't aim while doing something else than Idle");
             }
         }
-        else
-        {
-            //Il faudrait dire a lanimator d arreter lanimation
-            m_animator.SetBool("isAiming", false);
-            SwitchEnumTo(m_enumStateMachine.Idle);//Es tu idle forcement a false ? A mediter
-        }
+        
         #endregion
 
         #region When Moving
@@ -188,19 +185,32 @@ public class Player_Behavior : MonoBehaviour
 
     void MoveAndShoot(RaycastHit hit)
     {
-        GameObject ObjectHit = hit.collider.gameObject;
+        m_currentDestructibleObjectHit = hit.collider.gameObject;
+        Vector3 ObjectHitPos = m_currentDestructibleObjectHit.transform.position;
 
-        float DistancePlayerObjectHit = Vector3.Distance(transform.position, ObjectHit.transform.position);
-        if (DistancePlayerObjectHit <= m_DistanceMaxShoot)
+        float DistancePlayerObject = Vector3.Distance(transform.position, ObjectHitPos);
+        
+        
+        
+        if (DistancePlayerObject <= m_DistanceMaxShoot)
         {
-            Debug.Log("tu peux tirer car tu es a " + DistancePlayerObjectHit + "m de la cible");
+            Debug.Log("tu peux tirer car tu es a " + DistancePlayerObject + "m de la cible");
             //m_stateMachine = m_enumStateMachine.Shooting;
 
         }
         else
         {
-            Debug.Log("Tu ne peux pas tirer car tu es plus loin que " + m_DistanceMaxShoot + "m");
+            Debug.Log("Tu avances vers la crate");
             //Si distance trop grande Avancer
+
+            Vector3 direction = (transform.position - ObjectHitPos).normalized;
+            Vector3 destination = ObjectHitPos + direction * (m_DistanceMaxShoot-0.0001f);
+            hit.point = destination;
+
+            m_actionToDo = "Destructible";
+            MoveOnGround(hit);
+
+            //Des choses a faire ici mais apres le deplacement
         }
 
 
@@ -222,6 +232,17 @@ public class Player_Behavior : MonoBehaviour
             }
 
         }
+    }
+
+    void Shoot(Transform TargetPosition)//Va devoir devenir une coroutine
+    {
+        //SwitchEnumTo(m_enumStateMachine.Aiming);
+
+        transform.LookAt(TargetPosition);
+        m_animator.SetBool("isAiming", true);
+
+        m_animator.SetBool("isShooting", true);
+        SwitchEnumTo(m_enumStateMachine.Shooting);
     }
     #endregion
     //-------------------------------------------------
@@ -252,12 +273,20 @@ public class Player_Behavior : MonoBehaviour
                 m_interactableScript = null;
             }
         }
+
+        if (ActionToDo == "Destructible")
+        {
+            Shoot(m_currentDestructibleObjectHit.transform);
+        }
     }
 
     public void PostActionInteracting()
     {
         
     }
+
+
+
     void LookAtCursor()//Pour le aiming - PETE
     {
         Vector3 target = GetWorldMousePosition();
@@ -291,8 +320,12 @@ public class Player_Behavior : MonoBehaviour
     {
         SwitchEnumTo(m_enumStateMachine.Aiming);
         m_animator.SetBool("isShooting", false);
-        Debug.Log("EndAnimationShooting");
-       
+    }
+
+    public void EndAnimationAiming()
+    {
+            //m_animator.SetBool("isAiming", false);
+        //A VOIR SI UTILE
     }
 
     public void EndAnimationInteracting()
@@ -300,6 +333,9 @@ public class Player_Behavior : MonoBehaviour
         m_mouseAndCursorManager.EnableCursor();
         m_canClick = true;
     }
+    
+    
+    //Util
     public void SwitchEnumTo(m_enumStateMachine newState)
     {
         m_stateMachine = newState;
