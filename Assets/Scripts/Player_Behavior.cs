@@ -13,7 +13,7 @@ public class Player_Behavior : MonoBehaviour
     private InputAction m_leftClick;
 
     [Header("REFS")]
-    private GameObject m_currentDestructibleObjectHit;
+    private GameObject m_currentTargetObjectHit;
 
     [Header("STATEMACHINE")]//For Animation mainly
     [SerializeField] private m_enumStateMachine m_stateMachine;
@@ -40,9 +40,8 @@ public class Player_Behavior : MonoBehaviour
     [SerializeField] private int m_DamageShoot = 1;
     private float m_DistanceMaxShoot = 5f;
 
-
-
     private Interactable_Logic m_interactableScript;
+    
     [Space(10)]
     [Header("ANIMATION & VISUAL")]
     private Animator m_animator;
@@ -155,13 +154,17 @@ public class Player_Behavior : MonoBehaviour
         //Destructible
         if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Destructible"))
         {
+            m_actionToDo = "Destructible";
             MoveAndShoot(hit);
+
         }
 
         if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Enemy"))
         {
             //MoveAndShoot(hit);
-            Debug.Log("EnemyTouched");
+            //Debug.Log("EnemyTouched");
+            m_actionToDo = "Enemy";
+            MoveAndShoot(hit);
         }
     }
 
@@ -192,18 +195,17 @@ public class Player_Behavior : MonoBehaviour
 
     void MoveAndShoot(RaycastHit hit)
     {
-        m_currentDestructibleObjectHit = hit.collider.gameObject;
-        Vector3 ObjectHitPos = m_currentDestructibleObjectHit.transform.position;
+        m_currentTargetObjectHit = hit.collider.gameObject;
+        Vector3 ObjectHitPos = m_currentTargetObjectHit.transform.position;
 
         float DistancePlayerObject = Vector3.Distance(transform.position, ObjectHitPos);
 
 
-        m_actionToDo = "Destructible";
+        
         if (DistancePlayerObject <= m_DistanceMaxShoot)
         {
-            Shoot(m_currentDestructibleObjectHit.transform);
+            Shoot(m_currentTargetObjectHit.transform);
             m_actionToDo = "N/A";
-
         }
         else
         {
@@ -215,7 +217,7 @@ public class Player_Behavior : MonoBehaviour
         }
     }
 
-    void Shoot(Transform TargetPosition)//Va devoir devenir une coroutine
+    void Shoot(Transform TargetPosition)//Va devoir devenir une coroutine tot ou tard
     {
         transform.LookAt(TargetPosition);
         m_animator.SetBool("isAiming", true);
@@ -230,7 +232,7 @@ public class Player_Behavior : MonoBehaviour
     {
         if (ActionToDo == "N/A")
         {
-            Debug.LogWarning("Tu n'as assigne aucune action");
+            //Debug.LogWarning("Tu n'as assigne aucune action");
         }
         if (ActionToDo == "Interactable")
         {
@@ -256,7 +258,7 @@ public class Player_Behavior : MonoBehaviour
 
         if (ActionToDo == "Destructible")
         {
-            Shoot(m_currentDestructibleObjectHit.transform);
+            Shoot(m_currentTargetObjectHit.transform);
             m_actionToDo = "N/A";
         }
     }
@@ -295,13 +297,24 @@ public class Player_Behavior : MonoBehaviour
     }
 
     #region ANIMATIONS
-    public void TriggerActionShoot()
+    public void TriggerActionShoot()//Sur Anim Event
     {
-        //Tu as tire sur quoi ? 
         m_sound1911.Play();
 
-        Crate_Behavior CrateBehavior = m_currentDestructibleObjectHit.GetComponent<Crate_Behavior>();
-        CrateBehavior.DamageCrate(m_DamageShoot);
+        Crate_Behavior CrateBehavior = m_currentTargetObjectHit.GetComponent<Crate_Behavior>();
+        Enemy_Behavior EnemyBehavior = m_currentTargetObjectHit.GetComponent<Enemy_Behavior>();
+
+        if (CrateBehavior != null)
+        {
+            CrateBehavior.DamageCrate(m_DamageShoot);
+        }
+        else if(EnemyBehavior != null)
+        {
+            EnemyBehavior.Damage(m_DamageShoot);
+        }
+
+        
+        
     }
     public void EndAnimationShooting()
     {

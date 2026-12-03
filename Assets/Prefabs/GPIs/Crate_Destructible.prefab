@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 433607550604924682}
   - component: {fileID: 8838342575068727368}
   - component: {fileID: 9118642139358426728}
+  - component: {fileID: 5582813330384137692}
   m_Layer: 9
   m_Name: Crate_Destructible
   m_TagString: Untagged
@@ -53,8 +54,6 @@ MonoBehaviour:
   m_HP: 2
   m_intactCrate: {fileID: 6659605271184045891}
   m_crateExplosion: {fileID: 152075606927518191}
-  m_text: {fileID: 5659944671979487835}
-  m_endPositionInterval: 1
   m_explosionForce: 5
   m_explosionRadius: 5
   m_upwardsModifier: 0
@@ -193,6 +192,20 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &5582813330384137692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3037419600826634968}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 691e928be97d1aa4e95bce3a439bac67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interface_PointsMinus
+  m_text: {fileID: 5659944671979487835}
+  m_endPositionInterval: 1
 --- !u!1 &8914633308063103587
 GameObject:
   m_ObjectHideFlags: 0
@@ -204,6 +217,7 @@ GameObject:
   - component: {fileID: 7364255311756132013}
   - component: {fileID: 462292711999283721}
   - component: {fileID: 5659944671979487835}
+  - component: {fileID: 7343080712149151277}
   m_Layer: 9
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -374,6 +388,25 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 462292711999283721}
   m_maskType: 0
+--- !u!114 &7343080712149151277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8914633308063103587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e89b6ffc630f0124fa45ce6b1c269c1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Crate_Behavior
+  m_HP: 2
+  m_intactCrate: {fileID: 6659605271184045891}
+  m_crateExplosion: {fileID: 152075606927518191}
+  m_explosionForce: 5
+  m_explosionRadius: 5
+  m_upwardsModifier: 0
+  m_delayDestroy: 2
 --- !u!1001 &1071063021052728510
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -808,7 +841,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 4f11639091d72f3429dd70a9472c6911, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3517963203291687437}
   m_SourcePrefab: {fileID: 100100000, guid: 4f11639091d72f3429dd70a9472c6911, type: 3}
 --- !u!4 &6278153229462023673 stripped
 Transform:
@@ -820,3 +856,19 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 4f11639091d72f3429dd70a9472c6911, type: 3}
   m_PrefabInstance: {fileID: 5812672004384573970}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &3517963203291687437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6659605271184045891}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9b1391267237964eb9c6d63b08ab38e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectGlow
+  m_glowColor: {r: 1, g: 0.018810907, b: 0, a: 1}
+  m_minIntensity: 0
+  m_maxIntensity: 2
+  m_speed: 3
