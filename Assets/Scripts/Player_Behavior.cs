@@ -34,6 +34,7 @@ public class Player_Behavior : MonoBehaviour
     private NavMeshAgent m_agent;
 
     [Header("DESIGN")]
+    [SerializeField] private int m_currentHP;
     [SerializeField] private int m_maxHP = 6;
     [SerializeField] private bool m_canMove = true;
     private bool m_canClick = true;
@@ -76,6 +77,8 @@ public class Player_Behavior : MonoBehaviour
         m_isMoving = false;
 
         m_actionToDo = "N/A";
+
+        m_currentHP = m_maxHP;
     }
 
     void Update()
@@ -307,16 +310,26 @@ public class Player_Behavior : MonoBehaviour
 
     public void TakeDamage(int damage) 
     {
-        m_maxHP -= damage;
+        m_currentHP -= damage;
 
         m_audioSource.PlayOneShot(m_wtfSound);
 
-        m_HPBar.ReduceHPBar(damage, m_maxHP);
+        m_HPBar.ReduceHPBar(damage, m_currentHP);
 
-        if (m_maxHP <= 0)
+        if (m_currentHP <= 0)
         {
             Debug.LogError("PLAYER IS DEAD");
             m_fade.FadeOut();
+        }
+    }
+
+    public void Heal(int healingPoints)
+    {
+        m_currentHP += healingPoints;
+        
+        if(m_currentHP >= m_maxHP)
+        {
+            m_currentHP = m_maxHP;
         }
     }
 

@@ -54,6 +54,8 @@ MonoBehaviour:
   m_HP: 2
   m_intactCrate: {fileID: 6659605271184045891}
   m_crateExplosion: {fileID: 152075606927518191}
+  m_isCrateFull: 1
+  m_item: {fileID: 732591644438227803, guid: e90a37385adcbac48813d3c910699cd9, type: 3}
   m_explosionForce: 5
   m_explosionRadius: 5
   m_upwardsModifier: 0
@@ -403,6 +405,8 @@ MonoBehaviour:
   m_HP: 2
   m_intactCrate: {fileID: 6659605271184045891}
   m_crateExplosion: {fileID: 152075606927518191}
+  m_isCrateFull: 0
+  m_item: {fileID: 0}
   m_explosionForce: 5
   m_explosionRadius: 5
   m_upwardsModifier: 0

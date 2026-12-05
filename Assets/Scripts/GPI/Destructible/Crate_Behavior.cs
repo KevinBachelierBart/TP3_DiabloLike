@@ -13,7 +13,10 @@ public class Crate_Behavior : MonoBehaviour//LLM POUR LA PARTIE RIGIDBODY!!!!!!!
     [SerializeField] private GameObject m_crateExplosion;
     private Interface_PointsMinus m_interfaceMinusPoints;
 
-
+    [Header("Inside The Crate")]
+    [SerializeField] private bool m_isCrateFull = false;
+    [SerializeField] private GameObject m_item;
+    private Vector3 m_itemPosition;
 
     [Header("Explosion Settings")]
     //[SerializeField] private bool m_exploseAtStart = false;
@@ -33,6 +36,11 @@ public class Crate_Behavior : MonoBehaviour//LLM POUR LA PARTIE RIGIDBODY!!!!!!!
         //m_startPositionText = m_text.transform.position;
         m_soundCrateDestroyed = GetComponent<AudioSource>();
         m_interfaceMinusPoints = GetComponent<Interface_PointsMinus>();
+
+        if (m_isCrateFull)
+        {
+            m_itemPosition = transform.position;
+        }
     }
    
     public void DamageCrate(int damage)
@@ -76,6 +84,9 @@ public class Crate_Behavior : MonoBehaviour//LLM POUR LA PARTIE RIGIDBODY!!!!!!!
             );
         }
         //LLM ci haut
+        ShowItem();
+
+        gameObject.layer = LayerMask.NameToLayer("Default");
 
         StartCoroutine(DestroyFragments());
     }
@@ -90,5 +101,10 @@ public class Crate_Behavior : MonoBehaviour//LLM POUR LA PARTIE RIGIDBODY!!!!!!!
             Destroy(Rigidbodies.gameObject);
         }
         Destroy(this.gameObject);
+    }
+
+    private void ShowItem()
+    {
+        Instantiate(m_item, m_itemPosition, Quaternion.identity);
     }
 }
