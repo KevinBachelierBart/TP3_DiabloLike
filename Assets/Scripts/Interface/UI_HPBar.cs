@@ -11,8 +11,14 @@ public class UI_HPBar : MonoBehaviour
         m_fillAmount = m_image.fillAmount;
     }
 
-    public void TakeDamage(int damage)
+    public void ReduceHPBar(int damage, int TotalHP)
     {
-        float realDamage = damage / 10;
+        float realDamage = damage / (float)TotalHP;
+        m_image.fillAmount -= realDamage;
+
+        if (m_image.fillAmount <= 0)
+        {
+            Debug.LogWarning("Tu es mort mais tu n as rien a gerer");
+        }
     }
 }

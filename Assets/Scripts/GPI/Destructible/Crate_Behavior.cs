@@ -7,20 +7,13 @@ public class Crate_Behavior : MonoBehaviour//LLM POUR LA PARTIE RIGIDBODY!!!!!!!
 {
     [Header("HP & DistanceToShoot")]
     [SerializeField] private int m_HP = 3;
-    //public int m_distanceMaxToShoot = 5;
 
     [Header("INSTANCES")]
     [SerializeField] private GameObject m_intactCrate;
     [SerializeField] private GameObject m_crateExplosion;
     private Interface_PointsMinus m_interfaceMinusPoints;
 
-    //[Header("TMP")]
-    //[SerializeField] private TextMeshPro m_text;
-    //[SerializeField] private float m_endPositionInterval = 0.2f;
-    //private float m_timer;
-    //private bool m_textIsMoving = false;
-    //private Vector3 m_startPositionText;
-    //private Vector3 m_endPositionText;
+
 
     [Header("Explosion Settings")]
     //[SerializeField] private bool m_exploseAtStart = false;

@@ -2,6 +2,7 @@ using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using static UnityEngine.GraphicsBuffer;
 
 
@@ -31,9 +32,9 @@ public class Player_Behavior : MonoBehaviour
 
     [Header("NAVMESH")]
     private NavMeshAgent m_agent;
-    [SerializeField] private NavMeshSurface m_navMeshSurface;
 
     [Header("DESIGN")]
+    [SerializeField] private int m_maxHP = 6;
     [SerializeField] private bool m_canMove = true;
     private bool m_canClick = true;
     [SerializeField] private bool m_isMoving = false;
@@ -50,6 +51,12 @@ public class Player_Behavior : MonoBehaviour
 
     [Header("SOUNDS")]
     [SerializeField] private AudioSource m_sound1911;
+    private AudioSource m_audioSource;
+    [SerializeField] private AudioClip m_wtfSound;
+
+    [Header("UI")]
+    [SerializeField] private UI_HPBar m_HPBar;
+    [SerializeField] private FadeToBlack m_fade;
 
     //[Header("----------------------DEBUG-------------------------------")]
     //public GameObject m_gameObject;
@@ -61,6 +68,8 @@ public class Player_Behavior : MonoBehaviour
         m_animator = GetComponent<Animator>();
 
         m_agent = GetComponent<NavMeshAgent>();
+
+        m_audioSource = GetComponent<AudioSource>();
 
         SwitchEnumTo(m_enumStateMachine.Idle);
 
@@ -296,6 +305,22 @@ public class Player_Behavior : MonoBehaviour
         //LLM CI DESSUS
     }
 
+    public void TakeDamage(int damage) 
+    {
+        m_maxHP -= damage;
+
+        m_audioSource.PlayOneShot(m_wtfSound);
+
+        m_HPBar.ReduceHPBar(damage, m_maxHP);
+
+        if (m_maxHP <= 0)
+        {
+            Debug.LogError("PLAYER IS DEAD");
+            m_fade.FadeOut();
+        }
+    }
+
+
     #region ANIMATIONS
     public void TriggerActionShoot()//Sur Anim Event
     {
@@ -310,7 +335,7 @@ public class Player_Behavior : MonoBehaviour
         }
         else if(EnemyBehavior != null)
         {
-            EnemyBehavior.Damage(m_DamageShoot);
+            EnemyBehavior.TakeDamage(m_DamageShoot);
         }
 
         
