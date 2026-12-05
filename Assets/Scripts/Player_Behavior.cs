@@ -1,9 +1,8 @@
-using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
-using static UnityEngine.GraphicsBuffer;
+
+
 
 
 public class Player_Behavior : MonoBehaviour
@@ -277,6 +276,12 @@ public class Player_Behavior : MonoBehaviour
             Shoot(m_currentTargetObjectHit.transform);
             m_actionToDo = "N/A";
         }
+
+        if(ActionToDo == "Enemy")
+        {
+            Debug.Log("ActionToDo == Enemy");
+            Shoot(m_currentTargetObjectHit.transform);
+        }
     }
 
     public void PostActionInteracting()
@@ -331,11 +336,14 @@ public class Player_Behavior : MonoBehaviour
     public void Heal(int healingPoints)
     {
         m_currentHP += healingPoints;
+
+        m_HPBar.IncreaseHPBar(healingPoints, m_currentHP);
         
-        if(m_currentHP >= m_maxHP)
+        if (m_currentHP >= m_maxHP)
         {
             m_currentHP = m_maxHP;
         }
+
     }
    
     public void GetArmor()
