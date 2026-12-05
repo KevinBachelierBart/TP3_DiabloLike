@@ -202,6 +202,10 @@ public class Player_Behavior : MonoBehaviour
 
             m_isMoving = true;
         }
+        else
+        {
+            Debug.LogError("Tu essayes d'interagir avec un item qui n'a pas son scirpt Interactable");
+        }
 
     }
 
@@ -214,7 +218,7 @@ public class Player_Behavior : MonoBehaviour
 
 
         
-        if (DistancePlayerObject <= m_DistanceMaxShoot)
+        if (DistancePlayerObject <= m_DistanceMaxShoot)//Tu es dans la zone de tir
         {
             Shoot(m_currentTargetObjectHit.transform);
             m_actionToDo = "N/A";
@@ -308,6 +312,7 @@ public class Player_Behavior : MonoBehaviour
         //LLM CI DESSUS
     }
 
+    #region HEAL/DAMAGE BAHAVIOR
     public void TakeDamage(int damage) 
     {
         m_currentHP -= damage;
@@ -332,7 +337,13 @@ public class Player_Behavior : MonoBehaviour
             m_currentHP = m_maxHP;
         }
     }
-
+   
+    public void GetArmor()
+    {
+        m_maxHP = m_maxHP*2;
+        m_currentHP = m_maxHP;
+    }
+    #endregion
 
     #region ANIMATIONS
     public void TriggerActionShoot()//Sur Anim Event
