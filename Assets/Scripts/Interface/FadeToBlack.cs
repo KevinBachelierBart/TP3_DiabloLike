@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class FadeToBlack : MonoBehaviour
@@ -9,6 +10,10 @@ public class FadeToBlack : MonoBehaviour
 
     private bool m_fadeIn;
     private bool m_fadeOut;
+
+
+    [SerializeField] private UnityEvent m_onFadeInFinished;
+    [SerializeField] private UnityEvent m_onFadeOutFinished;
 
     //---------------DEBUG----------------|
     [ContextMenu("Debug / Fade In")]//----|
@@ -38,6 +43,8 @@ public class FadeToBlack : MonoBehaviour
             {
                 color.a = 1f;
                 m_fadeIn = false;
+
+                m_onFadeInFinished?.Invoke();
             }
         }
 
@@ -49,6 +56,8 @@ public class FadeToBlack : MonoBehaviour
             {
                 color.a = 0f;
                 m_fadeOut = false;
+                m_onFadeOutFinished?.Invoke();
+
             }
         }
 
@@ -61,7 +70,7 @@ public class FadeToBlack : MonoBehaviour
         m_fadeIn = true;
     }
 
-    public void FadeOut()
+    public void FadeOut()// l ecran devient noir
     {
         m_fadeIn = false;
         m_fadeOut = true;

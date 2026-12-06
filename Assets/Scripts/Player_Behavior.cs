@@ -24,7 +24,8 @@ public class Player_Behavior : MonoBehaviour
         Walking,
         Aiming,
         Shooting,
-        Interacting
+        Interacting,
+        Dead
     };
 
     [SerializeField] private string m_actionToDo = "N/A";//Permet la gestion des postActions
@@ -53,6 +54,7 @@ public class Player_Behavior : MonoBehaviour
     [SerializeField] private AudioSource m_sound1911;
     private AudioSource m_audioSource;
     [SerializeField] private AudioClip m_wtfSound;
+    [SerializeField] private AudioClip m_deathSound;
 
     [Header("UI")]
     [SerializeField] private UI_HPBar m_HPBar;
@@ -324,12 +326,11 @@ public class Player_Behavior : MonoBehaviour
 
         m_audioSource.PlayOneShot(m_wtfSound);
 
-        m_HPBar.ReduceHPBar(damage, m_currentHP);
+        m_HPBar.ReduceHPBar(damage, m_maxHP);
 
         if (m_currentHP <= 0)
         {
-            Debug.LogError("PLAYER IS DEAD");
-            m_fade.FadeOut();
+            Death();
         }
     }
 
@@ -337,12 +338,12 @@ public class Player_Behavior : MonoBehaviour
     {
         m_currentHP += healingPoints;
 
-        m_HPBar.IncreaseHPBar(healingPoints, m_currentHP);
-        
         if (m_currentHP >= m_maxHP)
         {
             m_currentHP = m_maxHP;
         }
+
+        m_HPBar.IncreaseHPBar(healingPoints, m_maxHP);
 
     }
    
@@ -350,7 +351,24 @@ public class Player_Behavior : MonoBehaviour
     {
         m_maxHP = m_maxHP*2;
         m_currentHP = m_maxHP;
+
+        m_HPBar.IncreaseHPBar(m_currentHP, m_maxHP);
     }
+    
+    void Death()
+    {
+        if (m_stateMachine != m_enumStateMachine.Dead)
+        {
+            m_stateMachine = m_enumStateMachine.Dead;
+
+            m_canMove = false;
+            m_fade.FadeIn();
+            m_audioSource.PlayOneShot(m_deathSound);
+            m_animator.Play("CharacterArmature_Death");
+        }
+    }
+
+
     #endregion
 
     #region ANIMATIONS
